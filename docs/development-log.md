@@ -54,3 +54,28 @@ This document records verified project milestones and significant engineering de
 - Review the backend package structure.
 - Design the first actual marketplace feature before implementing it.
 - Add automated tests as application functionality grows.
+
+## Product Management API — December 2026
+
+### Implemented
+- Created Product entity and PostgreSQL migration.
+- Implemented ProductRepository using Spring Data JPA.
+- Implemented ProductService with CRUD operations.
+- Added ProductRequest and ProductResponse DTOs.
+- Implemented ProductController with REST endpoints.
+- Added request validation using Jakarta Validation.
+- Implemented global exception handling for:
+    - Product not found (404)
+    - Invalid request data (400)
+    - Unexpected exceptions (500)
+- Added automatic createdAt and updatedAt timestamp management using JPA lifecycle callbacks.
+- Tested product creation, retrieval, updating, deletion, and validation through PowerShell HTTP requests.
+
+### Verification
+- Maven compilation successful.
+- Product CRUD endpoints tested.
+- Structured JSON error responses verified.
+- Timestamp behaviour verified.
+
+### Next
+Continue with the remaining foundation-stage backend features.

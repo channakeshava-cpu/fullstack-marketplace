@@ -1,0 +1,33 @@
+
+### 1. Get all products
+GET http://localhost:8081/api/products
+
+### 2. Create a product
+POST http://localhost:8081/api/products
+Content-Type: application/json
+
+{
+  "name": "Mechanical Keyboard",
+  "description": "RGB mechanical keyboard",
+  "price": 2499.00,
+  "stockQuantity": 20,
+  "active": true
+}
+
+### 3. Get product by ID
+GET http://localhost:8081/api/products/1
+
+### 4. Update product
+PUT http://localhost:8081/api/products/1
+Content-Type: application/json
+
+{
+  "name": "Mechanical Keyboard Pro",
+  "description": "RGB mechanical keyboard with blue switches",
+  "price": 2999.00,
+  "stockQuantity": 15,
+  "active": true
+}
+
+### 5. Delete product
+DELETE http://localhost:8081/api/products/1
