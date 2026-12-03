@@ -79,3 +79,41 @@ This document records verified project milestones and significant engineering de
 
 ### Next
 Continue with the remaining foundation-stage backend features.
+
+
+Pagination & Sorting
+Implemented
+
+- Page and size support
+- Ascending and descending sorting
+- Sorting field allowlist
+- Input validation
+- HTTP 400 error handling
+- Runtime API tests
+
+
+Derived query methods for keyword, price and active-status filtering.
+
+
+
+JPA Specifications using hasKeyword(), hasPriceBetween() and hasActiveStatus().
+
+
+
+Dynamic filter combination using .and().
+
+
+
+Advanced search endpoint: GET /api/products/advanced-search.
+
+
+
+Pagination and sorting support.
+
+
+
+Validation for price ranges and pagination parameters.
+
+
+
+Successful tests for combined filters and optional filters.
