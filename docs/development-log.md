@@ -117,3 +117,34 @@ Validation for price ranges and pagination parameters.
 
 
 Successful tests for combined filters and optional filters.
+
+### Database Relationships & JPA Entity Mapping
+
+**Completed: December 4, 2026**
+
+Implemented a bidirectional One-to-Many / Many-to-One relationship between Category and Product.
+
+**Database changes**
+- Created the `categories` table using Flyway V3.
+- Added `category_id` to the `products` table using Flyway V4.
+- Added a foreign key constraint referencing `categories(id)`.
+- Migrated existing products to the default `Uncategorized` category.
+
+**Backend implementation**
+- Created Category entity and CategoryRepository.
+- Implemented `@OneToMany` and `@ManyToOne` mappings.
+- Configured lazy loading and relationship ownership.
+- Created CategoryRequest and CategoryResponse DTOs.
+- Implemented CategoryService and CategoryController.
+- Added category assignment to product creation and updating.
+- Updated ProductResponse to include categoryId and categoryName.
+- Added validation for nonexistent category IDs.
+
+**API testing**
+- Created and retrieved categories successfully.
+- Created products with valid category IDs.
+- Retrieved products with category information.
+- Updated a product's category successfully.
+- Verified that nonexistent category IDs return HTTP 400.
+
+**Status:** Core Category–Product relationship implementation completed and tested.

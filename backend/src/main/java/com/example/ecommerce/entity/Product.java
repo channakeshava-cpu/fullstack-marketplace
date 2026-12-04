@@ -35,6 +35,10 @@ public class Product {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name="category_id",nullable=false)
+    private Category category;
+
     protected Product(){
 
     }
@@ -100,6 +104,14 @@ public class Product {
 
     public void setActive(Boolean active){
         this.active = active;
+    }
+
+    public Category getCategory(){
+        return category;
+    }
+
+    public void setCategory(Category category){
+        this.category = category;
     }
 
     @PrePersist

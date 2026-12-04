@@ -2,8 +2,10 @@ package com.example.ecommerce.service;
 
 import com.example.ecommerce.dto.ProductRequest;
 import com.example.ecommerce.dto.ProductResponse;
+import com.example.ecommerce.entity.Category;
 import com.example.ecommerce.entity.Product;
 import com.example.ecommerce.exception.ProductNotFoundException;
+import com.example.ecommerce.repository.CategoryRepository;
 import com.example.ecommerce.repository.ProductRepository;
 import com.example.ecommerce.specification.ProductSpecifications;
 import org.springframework.data.domain.Page;
@@ -19,9 +21,14 @@ import java.util.List;
 public class ProductService{
 
     private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
 
-    public ProductService(ProductRepository productRepository){
+    public ProductService(
+            ProductRepository productRepository,
+            CategoryRepository categoryRepository){
+
         this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
     }
 
     public List<ProductResponse> getAllProducts(){
@@ -47,6 +54,13 @@ public class ProductService{
                 request.getActive()
         );
 
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Category not found with id: " + request.getCategoryId()
+                ));
+
+        product.setCategory(category);
+
         Product saveProduct = productRepository.save(product);
 
         return new ProductResponse(saveProduct);
@@ -65,7 +79,17 @@ public class ProductService{
         product.setStockQuantity(request.getStockQuantity());
         product.setActive(request.getActive());
 
+
+
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Category not found with id: " + request.getCategoryId()
+                ));
+
+        product.setCategory(category);
+
         Product updatedProduct = productRepository.save(product);
+
 
         return new ProductResponse(updatedProduct);
     }

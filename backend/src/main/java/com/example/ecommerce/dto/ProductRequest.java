@@ -24,6 +24,9 @@ public class ProductRequest {
     @NotNull(message = "Product active status is required")
     private Boolean active;
 
+    @NotNull(message="Category ID is required")
+    private Long categoryId;
+
 
 
     public ProductRequest(){
@@ -68,5 +71,13 @@ public class ProductRequest {
 
     public void setActive(Boolean active){
         this.active = active;
+    }
+
+    public Long getCategoryId(){
+        return categoryId;
+    }
+
+    public void setCategoryId(Long categoryId){
+        this.categoryId = categoryId;
     }
 }

@@ -16,6 +16,9 @@ public class ProductResponse {
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
+    private Long categoryId;
+    private String categoryName;
+
     public ProductResponse(Product product){
         this.id = product.getId();
         this.name = product.getName();
@@ -25,6 +28,9 @@ public class ProductResponse {
         this.active = product.getActive();
         this.createdAt = product.getCreatedAt();
         this.updatedAt = product.getUpdatedAt();
+
+        this.categoryId = product.getCategory().getId();
+        this.categoryName = product.getCategory().getName();
 
     }
 
@@ -59,5 +65,13 @@ public class ProductResponse {
 
     public OffsetDateTime getUpdatedAt(){
         return updatedAt;
+    }
+
+    public Long getCategoryId(){
+        return categoryId;
+    }
+
+    public String getCategoryName(){
+        return categoryName;
     }
 }
