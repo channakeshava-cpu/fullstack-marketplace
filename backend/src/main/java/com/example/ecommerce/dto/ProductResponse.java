@@ -19,6 +19,8 @@ public class ProductResponse {
     private Long categoryId;
     private String categoryName;
 
+    private Long version;
+
     public ProductResponse(Product product){
         this.id = product.getId();
         this.name = product.getName();
@@ -31,6 +33,8 @@ public class ProductResponse {
 
         this.categoryId = product.getCategory().getId();
         this.categoryName = product.getCategory().getName();
+
+        this.version = product.getVersion();
 
     }
 
@@ -73,5 +77,9 @@ public class ProductResponse {
 
     public String getCategoryName(){
         return categoryName;
+    }
+
+    public Long getVersion(){
+        return version;
     }
 }

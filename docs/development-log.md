@@ -148,3 +148,28 @@ Implemented a bidirectional One-to-Many / Many-to-One relationship between Categ
 - Verified that nonexistent category IDs return HTTP 400.
 
 **Status:** Core Category–Product relationship implementation completed and tested.
+
+### Optimistic Locking & Concurrent Stock Management
+
+**Date:** December 5, 2026
+
+Implemented optimistic locking to prevent concurrent product updates and inventory overselling.
+
+**Implementation:**
+- Added a `version` column to the products table using Flyway migration V5.
+- Added JPA `@Version` to the Product entity.
+- Implemented stock purchasing functionality in ProductService.
+- Added quantity validation and insufficient-stock protection.
+- Used `saveAndFlush()` to trigger database updates.
+- Added HTTP 409 Conflict handling for optimistic-locking failures.
+- Created a purchase endpoint: `POST /api/products/{id}/purchase`.
+
+**Testing:**
+- Successful purchase reduced stock from 20 to 17.
+- Insufficient-stock purchase was rejected with HTTP 400.
+- Verified rejected purchases did not modify stock or version.
+- Executed two concurrent purchase requests.
+- One request succeeded; the other received HTTP 409 Conflict.
+- Verified that only one unit was deducted and the version incremented from 2 to 3.
+
+**Result:** Successfully implemented and tested optimistic locking to protect inventory from conflicting concurrent updates.

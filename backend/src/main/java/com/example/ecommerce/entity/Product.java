@@ -39,6 +39,9 @@ public class Product {
     @JoinColumn(name="category_id",nullable=false)
     private Category category;
 
+    @Version
+    private Long version;
+
     protected Product(){
 
     }
@@ -112,6 +115,10 @@ public class Product {
 
     public void setCategory(Category category){
         this.category = category;
+    }
+
+    public Long getVersion(){
+        return version;
     }
 
     @PrePersist

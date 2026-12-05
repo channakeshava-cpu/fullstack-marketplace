@@ -12,12 +12,14 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.transaction.annotation.Transactional;
+
 
 import java.math.BigDecimal;
 import java.util.List;
 
 @Service
+@Transactional
 public class ProductService{
 
     private final ProductRepository productRepository;
@@ -31,6 +33,8 @@ public class ProductService{
         this.categoryRepository = categoryRepository;
     }
 
+
+    @Transactional(readOnly=true)
     public List<ProductResponse> getAllProducts(){
         return productRepository.findAll()
                 .stream()
@@ -38,6 +42,7 @@ public class ProductService{
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public ProductResponse getProductById(Long id){
         Product product = findProductEntityById(id);
         return new ProductResponse(product);
@@ -108,12 +113,14 @@ public class ProductService{
     }
 
 
-    @GetMapping
+
+    @Transactional(readOnly = true)
     public Page<ProductResponse> getAllProducts(Pageable pageable){
         return productRepository.findAll(pageable)
                 .map(ProductResponse::new);
     }
 
+    @Transactional(readOnly = true)
     public List<ProductResponse> searchProducts(String keyword){
         return productRepository
                 .findByNameContainingIgnoreCase(keyword)
@@ -122,6 +129,7 @@ public class ProductService{
                 .toList();
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductResponse> searchProducts(
             String keyword,
             Pageable pageable){
@@ -130,6 +138,7 @@ public class ProductService{
                 .map(ProductResponse::new);
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductResponse> filterProductsByPrice(
                     BigDecimal minPrice,
                     BigDecimal maxPrice,
@@ -139,6 +148,7 @@ public class ProductService{
                 .map(ProductResponse::new);
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductResponse> searchAndFilterProducts(
             String keyword,
             BigDecimal minPrice,
@@ -154,6 +164,7 @@ public class ProductService{
                 .map(ProductResponse::new);
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductResponse> filterProductsByActive(
             Boolean active,
             Pageable pageable){
@@ -161,6 +172,7 @@ public class ProductService{
                 .map(ProductResponse::new);
     }
 
+    @Transactional(readOnly = true)
     public Page<ProductResponse> filterProducts(
             String keyword,
             BigDecimal minPrice,
@@ -176,5 +188,25 @@ public class ProductService{
                 .map(ProductResponse::new);
     }
 
+    public ProductResponse purchaseStock(Long productId,Integer quantity){
+
+        if(quantity == null || quantity < 1){
+            throw new IllegalArgumentException("Quantity must be at least 1");
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(()->
+                        new ProductNotFoundException("Product not found with id: "+productId));
+
+        if(product.getStockQuantity() < quantity){
+            throw new IllegalArgumentException("Insufficient stock available");
+        }
+
+        product.setStockQuantity(product.getStockQuantity() - quantity);
+
+        Product updatedProduct = productRepository.saveAndFlush(product);
+
+        return new ProductResponse(updatedProduct);
+    }
 
 }
