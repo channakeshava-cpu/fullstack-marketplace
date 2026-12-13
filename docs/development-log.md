@@ -173,3 +173,23 @@ Implemented optimistic locking to prevent concurrent product updates and invento
 - Verified that only one unit was deducted and the version incremented from 2 to 3.
 
 **Result:** Successfully implemented and tested optimistic locking to protect inventory from conflicting concurrent updates.
+
+
+### JPA Performance Optimization & Query Validation - December 13, 2026
+
+**Completed:**
+
+- Implemented reusable pagination and sorting validation using `createPageable()`.
+- Applied consistent validation across product listing, search, filtering, and advanced-search endpoints.
+- Optimized lazy relationship fetching using JPA `@EntityGraph`.
+- Eliminated N+1 category queries in tested product listing, keyword search, price filtering, and advanced-search paths.
+- Implemented interface-based projections, constructor-based DTO projections, and dynamic projections.
+- Configured Spring Data page serialization using `VIA_DTO`.
+- Studied PostgreSQL indexes, composite indexes, index selectivity, and query execution plans.
+- Practiced `EXPLAIN ANALYZE` and inspected PostgreSQL index usage statistics.
+
+**Verification:**
+- Maven compilation successful.
+- API pagination, sorting, search, and filtering tests successful.
+- Hibernate SQL logs verified category joins in tested endpoints.
+- PostgreSQL query plans inspected.

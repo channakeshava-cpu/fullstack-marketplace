@@ -2,9 +2,11 @@ package com.example.ecommerce.service;
 
 import com.example.ecommerce.dto.ProductRequest;
 import com.example.ecommerce.dto.ProductResponse;
+import com.example.ecommerce.dto.ProductSummaryDTO;
 import com.example.ecommerce.entity.Category;
 import com.example.ecommerce.entity.Product;
 import com.example.ecommerce.exception.ProductNotFoundException;
+import com.example.ecommerce.projection.ProductSummary;
 import com.example.ecommerce.repository.CategoryRepository;
 import com.example.ecommerce.repository.ProductRepository;
 import com.example.ecommerce.specification.ProductSpecifications;
@@ -116,7 +118,7 @@ public class ProductService{
 
     @Transactional(readOnly = true)
     public Page<ProductResponse> getAllProducts(Pageable pageable){
-        return productRepository.findAll(pageable)
+        return productRepository.findAllWithCategoryUsingEntityGraph(pageable)
                 .map(ProductResponse::new);
     }
 
@@ -207,6 +209,28 @@ public class ProductService{
         Product updatedProduct = productRepository.saveAndFlush(product);
 
         return new ProductResponse(updatedProduct);
+
     }
 
+    @Transactional(readOnly = true)
+    public Page<ProductSummary> getAllProductSummaries(Pageable pageable){
+        return productRepository.findAllProductSummaries(pageable);
+    }
+
+    @Transactional(readOnly=true)
+    public Page<ProductSummaryDTO> getAllProductSummaryDTOs(Pageable pageable){
+        return productRepository.findAllProductSummaryDTOs(pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public <T> Page<T> getActiveProducts(
+            Pageable pageable,
+            Class<T> projectionType) {
+
+        return productRepository.findByActiveTrue(
+                pageable,
+                projectionType
+        );
+
+    }
 }

@@ -2,7 +2,10 @@ package com.example.ecommerce.controller;
 
 import com.example.ecommerce.dto.ProductRequest;
 import com.example.ecommerce.dto.ProductResponse;
+import com.example.ecommerce.dto.ProductSummaryDTO;
 import com.example.ecommerce.dto.PurchaseRequest;
+import com.example.ecommerce.projection.ProductDetails;
+import com.example.ecommerce.projection.ProductSummary;
 import com.example.ecommerce.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -63,41 +66,12 @@ public class ProductController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
 
-        if(page<0){
-            throw new IllegalArgumentException(
-                    "Page number cannot be negative"
-            );
-        }
-
-        if(size<1 || size > 100){
-            throw new IllegalArgumentException(
-                    "Page size must be between 1 and 100"
-            );
-        }
-
-        Set<String> allowedFields = Set.of(
-                "id" , "name", "price",
-                "stockQuantity","createdAt","updatedAt"
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
         );
-
-        if(!allowedFields.contains(sortBy)){
-            throw new IllegalArgumentException(
-                    "Invalid sort field: " + sortBy
-            );
-        }
-
-        if(!direction.equalsIgnoreCase("asc")
-        && !direction.equalsIgnoreCase("desc")){
-            throw new IllegalArgumentException(
-                    "Direction must be asc or desc"
-            );
-        }
-
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page, size, sort);
 
         return productService.getAllProducts(pageable);
     }
@@ -108,27 +82,16 @@ public class ProductController {
             @RequestParam(defaultValue ="0") int page,
             @RequestParam(defaultValue="10") int size,
             @RequestParam(defaultValue="id") String sortBy,
-            @RequestParam(defaultValue="ase") String direction){
+            @RequestParam(defaultValue="asc") String direction){
 
-        if(page < 0){
-            throw new IllegalArgumentException(
-                    "Page number cannot be negative"
-            );
-        }
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
+        );
 
-        if(size < 1 || size > 100){
-            throw new IllegalArgumentException(
-                    "Page size must be between 1 and 100"
-            );
-        }
-
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                :Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page,size,sort);
-
-        return productService.searchProducts(keyword,pageable);
+        return productService.searchProducts(keyword, pageable);
     }
 
     @GetMapping("/filter")
@@ -140,40 +103,30 @@ public class ProductController {
             @RequestParam(defaultValue = "price") String sortBy,
             @RequestParam(defaultValue = "asc") String direction){
 
-        if(minPrice.compareTo(BigDecimal.ZERO) < 0
-        || maxPrice.compareTo(BigDecimal.ZERO) < 0){
-            throw new IllegalArgumentException(
-                    "Prices cannot be negative"
-            );
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
+        );
+
+        if (minPrice.compareTo(BigDecimal.ZERO) < 0
+                || maxPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Prices cannot be negative");
         }
 
-        if(minPrice.compareTo(maxPrice) > 0){
+        if (minPrice.compareTo(maxPrice) > 0) {
             throw new IllegalArgumentException(
                     "Minimum price cannot exceed maximum price"
             );
         }
 
-        if(page < 0){
-            throw new IllegalArgumentException(
-                    "Page number cannot be negative"
-            );
-        }
-
-        if(size < 1 || size>100){
-            throw new IllegalArgumentException(
-                    "Page size must be between 1 and 100"
-            );
-        }
-
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page,size,sort);
-
         return productService.filterProductsByPrice(
-                minPrice,maxPrice,pageable
+                minPrice,
+                maxPrice,
+                pageable
         );
+
 
     }
 
@@ -187,40 +140,29 @@ public class ProductController {
             @RequestParam(defaultValue = "price") String sortBy,
             @RequestParam(defaultValue="asc") String direction){
 
-        if(minPrice.compareTo(BigDecimal.ZERO) < 0
-        || maxPrice.compareTo(BigDecimal.ZERO)<0){
-            throw new IllegalArgumentException(
-                    "Prices cannot be negative"
-            );
+        if (minPrice.compareTo(BigDecimal.ZERO) < 0
+                || maxPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Prices cannot be negative");
         }
 
-        if(minPrice.compareTo(maxPrice)>0){
+        if (minPrice.compareTo(maxPrice) > 0) {
             throw new IllegalArgumentException(
                     "Minimum price cannot exceed maximum price"
-
             );
         }
 
-        if(page<0){
-            throw new IllegalArgumentException(
-                    "Page number cannot be negative"
-            );
-        }
-
-        if(size<1 || size > 100){
-            throw new IllegalArgumentException(
-                    "Page size must be between 1 and 100"
-            );
-        }
-
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page,size,sort);
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
+        );
 
         return productService.searchAndFilterProducts(
-                keyword,minPrice,maxPrice,pageable
+                keyword,
+                minPrice,
+                maxPrice,
+                pageable
         );
     }
 
@@ -232,13 +174,17 @@ public class ProductController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "asc") String direction){
 
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
+        );
 
-        Pageable pageable = PageRequest.of(page,size,sort);
-
-        return productService.filterProductsByActive(active,pageable);
+        return productService.filterProductsByActive(
+                active,
+                pageable
+        );
     }
 
     @GetMapping("/advanced-search")
@@ -263,26 +209,20 @@ public class ProductController {
             throw new IllegalArgumentException("Invalid price range");
         }
 
-        if(page < 0 || size<1 || size > 100){
-            throw new IllegalArgumentException("Invalid pagination parameters");
-        }
-
-        if(!List.of("id","name","price","stockQuantity","createdAt","updatedAt").contains(sortBy)){
-            throw new IllegalArgumentException("Invalid sort field");
-        }
-        if(!direction.equalsIgnoreCase("asc")
-         && !direction.equalsIgnoreCase("desc")){
-            throw new IllegalArgumentException("Direction must be asc or desc");
-        }
-
-        Sort sort = direction.equalsIgnoreCase("desc")
-                ? Sort.by(sortBy).descending()
-                : Sort.by(sortBy).ascending();
-
-        Pageable pageable = PageRequest.of(page,size,sort);
+        Pageable pageable = createPageable(
+                page,
+                size,
+                sortBy,
+                direction
+        );
 
         return productService.filterProducts(
-                keyword,minPrice,maxPrice,active,pageable);
+                keyword,
+                minPrice,
+                maxPrice,
+                active,
+                pageable
+        );
     }
 
     @PostMapping("/{id}/purchase")
@@ -297,6 +237,97 @@ public class ProductController {
 
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/summary")
+    public Page<ProductSummary> getProductSummaries(
+            @RequestParam(defaultValue ="0") int page,
+            @RequestParam(defaultValue = "10" ) int size){
+
+        Pageable pageable = createPageable(page, size, "id", "asc");
+        return productService.getAllProductSummaries(pageable);
+
+
+    }
+
+
+
+    @GetMapping("/summary-dto")
+    public Page<ProductSummaryDTO> getProductSummaryDTOs(
+            @RequestParam(defaultValue = "0" ) int page,
+            @RequestParam(defaultValue ="10") int size){
+
+        Pageable pageable = createPageable(page, size, "id", "asc");
+
+                return productService.getAllProductSummaryDTOs(pageable);
+    }
+
+    @GetMapping("/dynamic/summary")
+    public Page<ProductSummary> getDynamicProductSummary(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue ="10") int size){
+        Pageable pageable = createPageable(page, size, "id", "asc");
+
+        return productService.getActiveProducts(
+                pageable,
+                ProductSummary.class
+        );
+    }
+
+    @GetMapping("/dynamic/details")
+    public Page<ProductDetails> getDynamicProductDetails(
+            @RequestParam(defaultValue ="0") int page,
+            @RequestParam(defaultValue = "10") int size){
+        Pageable pageable = createPageable(page,size,"id","asc");
+
+        return productService.getActiveProducts(
+                pageable,
+                ProductDetails.class
+        );
+    }
+
+    private Pageable createPageable(
+            int page,
+            int size,
+            String sortBy,
+            String direction
+    ) {
+        if (page < 0) {
+            throw new IllegalArgumentException(
+                    "Page number cannot be negative"
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException(
+                    "Page size must be between 1 and 100"
+            );
+        }
+
+        Set<String> allowedFields = Set.of(
+                "id", "name", "price",
+                "stockQuantity", "createdAt", "updatedAt"
+        );
+
+        if (!allowedFields.contains(sortBy)) {
+            throw new IllegalArgumentException(
+                    "Invalid sort field: " + sortBy
+            );
+        }
+
+        if (!direction.equalsIgnoreCase("asc")
+                && !direction.equalsIgnoreCase("desc")) {
+            throw new IllegalArgumentException(
+                    "Direction must be asc or desc"
+            );
+        }
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+
+        return PageRequest.of(page, size, sort);
+    }
+
 
 
 
