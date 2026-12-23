@@ -193,3 +193,34 @@ Implemented optimistic locking to prevent concurrent product updates and invento
 - API pagination, sorting, search, and filtering tests successful.
 - Hibernate SQL logs verified category joins in tested endpoints.
 - PostgreSQL query plans inspected.
+
+## Milestone: Order Management
+
+**Status:** Completed implementation and manual API verification
+
+### Implemented
+- Order creation with item-level price snapshots and total calculation.
+- Order retrieval by ID and customer ID.
+- Paginated and sorted order listing.
+- Dynamic order status filtering: PLACED, SHIPPED, DELIVERED and CANCELLED.
+- Order cancellation with inventory restoration.
+- Order lifecycle transitions:
+  - PLACED → SHIPPED
+  - SHIPPED → DELIVERED
+  - PLACED → CANCELLED
+- Validation of order requests, product IDs, user IDs and quantities.
+- Conflict handling for invalid lifecycle transitions.
+- Transactional inventory updates.
+
+### Verification
+- Successful order creation and retrieval.
+- Invalid request validation returned HTTP 400.
+- Invalid status transitions returned HTTP 409.
+- Status filtering and pagination verified through Postman.
+- Cancellation restored stock correctly.
+- Repeated cancellation did not restore stock a second time.
+- Database state verified using PostgreSQL.
+- `mvnw clean verify` completed successfully.
+
+### Technologies
+Java 21, Spring Boot, Spring Data JPA, Hibernate, PostgreSQL, Flyway, Maven and Postman.
