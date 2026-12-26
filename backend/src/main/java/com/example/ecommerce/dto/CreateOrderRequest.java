@@ -10,10 +10,6 @@ import java.util.List;
 
 public record CreateOrderRequest(
 
-        @NotNull
-        @Positive
-        Long userId,
-
         @NotEmpty
         List<@Valid OrderItemRequest> items
 

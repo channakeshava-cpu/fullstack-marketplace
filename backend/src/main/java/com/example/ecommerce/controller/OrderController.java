@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -63,6 +64,7 @@ public class OrderController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<OrderResponse>> getAllOrders(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -77,6 +79,7 @@ public class OrderController {
     }
 
     @PatchMapping("/{orderId}/ship")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderResponse> shipOrder(
             @PathVariable Long orderId){
 
@@ -86,6 +89,7 @@ public class OrderController {
     }
 
     @PatchMapping("/{orderId}/deliver")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderResponse> deliverOrder(
             @PathVariable Long orderId){
 

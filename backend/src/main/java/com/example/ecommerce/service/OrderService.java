@@ -15,6 +15,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import com.example.ecommerce.exception.OrderNotFoundException;
@@ -50,11 +52,16 @@ public class OrderService {
     @Transactional
     public OrderResponse createOrder(CreateOrderRequest request){
 
-         User user = userRepository.findById(request.userId())
-                 .orElseThrow(() ->
-                         new IllegalArgumentException("User not found"));
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
 
-         Set<Long> productIds = new HashSet<>();
+        String email = authentication.getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Authenticated user not found"));
+
+        Set<Long> productIds = new HashSet<>();
 
          for(CreateOrderRequest.OrderItemRequest item : request.items()){
              if(!productIds.add(item.productId())){
@@ -150,15 +157,32 @@ public class OrderService {
         );
     }
 
+
     @Transactional(readOnly = true)
-    public OrderResponse getOrderById(Long orderId){
+    public OrderResponse getOrderById(Long orderId) {
+
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() ->
                         new OrderNotFoundException(
-                                "Order not found: "+ orderId));
+                                "Order not found: " + orderId));
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin &&
+                !order.getUser().getEmail().equals(authentication.getName())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You do not have permission to access this order");
+        }
 
         return mapToOrderResponse(order);
     }
+
 
     private OrderResponse mapToOrderResponse(Order order){
 
@@ -191,10 +215,29 @@ public class OrderService {
         );
     }
 
-    @Transactional(readOnly = true)
-    public List<OrderResponse> getOrdersByUserId(Long userId){
 
-        if(!userRepository.existsById(userId)){
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getOrdersByUserId(Long userId) {
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        User currentUser = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Authenticated user not found"));
+
+        if (!isAdmin && !currentUser.getId().equals(userId)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You do not have permission to access these orders");
+        }
+
+        if (!userRepository.existsById(userId)) {
             throw new IllegalArgumentException(
                     "User not found: " + userId);
         }
@@ -206,30 +249,46 @@ public class OrderService {
                 .toList();
     }
 
+
+
     @Transactional
-    public OrderResponse cancelOrder(Long orderId){
+    public OrderResponse cancelOrder(Long orderId) {
 
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() ->
                         new OrderNotFoundException(
-                                "Order not found: "+ orderId));
+                                "Order not found: " + orderId));
 
-        //Validate and change order status
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin &&
+                !order.getUser().getEmail().equals(authentication.getName())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "You do not have permission to cancel this order");
+        }
+
+        // Validate and change order status
         order.cancel();
 
-        //Restore stock for every order item
-        for(OrderItem item : order.getItems()){
+        // Restore stock for every order item
+        for (OrderItem item : order.getItems()) {
 
             Product product = item.getProduct();
 
             product.setStockQuantity(
                     product.getStockQuantity() + item.getQuantity()
-
             );
         }
 
         return mapToOrderResponse(order);
     }
+
 
     @Transactional(readOnly = true)
     public Page<OrderResponse> getAllOrders(

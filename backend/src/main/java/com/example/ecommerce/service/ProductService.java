@@ -5,14 +5,20 @@ import com.example.ecommerce.dto.ProductResponse;
 import com.example.ecommerce.dto.ProductSummaryDTO;
 import com.example.ecommerce.entity.Category;
 import com.example.ecommerce.entity.Product;
+import com.example.ecommerce.entity.Seller;
+import com.example.ecommerce.entity.SellerStatus;
 import com.example.ecommerce.exception.ProductNotFoundException;
 import com.example.ecommerce.projection.ProductSummary;
 import com.example.ecommerce.repository.CategoryRepository;
 import com.example.ecommerce.repository.ProductRepository;
+import com.example.ecommerce.repository.SellerRepository;
 import com.example.ecommerce.specification.ProductSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,13 +32,17 @@ public class ProductService{
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final SellerRepository sellerRepository;
 
     public ProductService(
             ProductRepository productRepository,
-            CategoryRepository categoryRepository){
+            CategoryRepository categoryRepository,
+            SellerRepository sellerRepository
+    ){
 
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
+        this.sellerRepository = sellerRepository;
     }
 
 
@@ -51,7 +61,7 @@ public class ProductService{
 
     }
 
-    public ProductResponse createProduct(ProductRequest request){
+    public ProductResponse createProduct(ProductRequest request) {
 
         Product product = new Product(
                 request.getName(),
@@ -68,10 +78,22 @@ public class ProductService{
 
         product.setCategory(category);
 
-        Product saveProduct = productRepository.save(product);
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
 
-        return new ProductResponse(saveProduct);
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
 
+        if (!isAdmin) {
+            Seller seller = getCurrentApprovedSeller();
+            product.setSeller(seller);
+        }
+
+        Product savedProduct = productRepository.save(product);
+
+        return new ProductResponse(savedProduct);
     }
 
     public ProductResponse updateProduct(
@@ -79,6 +101,8 @@ public class ProductService{
             ProductRequest request
     ){
         Product product = findProductEntityById(id);
+
+        verifyProductOwnership(product);
 
         product.setName(request.getName());
         product.setDescription(request.getDescription());
@@ -103,6 +127,9 @@ public class ProductService{
 
     public void deleteProduct(Long id){
         Product product = findProductEntityById(id);
+
+        // Verify ownership before deletion
+        verifyProductOwnership(product);
         productRepository.delete(product);
 
     }
@@ -232,5 +259,48 @@ public class ProductService{
                 projectionType
         );
 
+    }
+
+    private Seller getCurrentApprovedSeller(){
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        String email = authentication.getName();
+
+        Seller seller = sellerRepository.findByUserEmail(email)
+                .orElseThrow(()->
+                        new AccessDeniedException(
+                                "Seller profit not found"));
+
+        if(seller.getStatus() != SellerStatus.APPROVED){
+            throw new AccessDeniedException(
+                    "Your seller account is not approved or is suspended");
+        }
+
+        return seller;
+    }
+
+    private void verifyProductOwnership(Product product){
+
+        Authentication authentication =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        boolean isAdmin = authentication.getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        if(isAdmin){
+            return;
+        }
+
+        Seller currentSeller = getCurrentApprovedSeller();
+
+        if(product.getSeller() == null ||
+        !product.getSeller().getId().equals(currentSeller.getId())){
+
+            throw new AccessDeniedException(
+                    "You do not have permission to manage this product");
+        }
     }
 }

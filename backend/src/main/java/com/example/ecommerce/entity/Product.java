@@ -42,6 +42,10 @@ public class Product {
     @Version
     private Long version;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "Seller_id")
+    private Seller seller;
+
     protected Product(){
 
     }
@@ -115,6 +119,14 @@ public class Product {
 
     public void setCategory(Category category){
         this.category = category;
+    }
+
+    public Seller getSeller(){
+        return seller;
+    }
+
+    public void setSeller(Seller seller){
+        this.seller = seller;
     }
 
     public Long getVersion(){
