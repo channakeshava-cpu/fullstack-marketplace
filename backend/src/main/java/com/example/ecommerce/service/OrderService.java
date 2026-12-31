@@ -49,8 +49,9 @@ public class OrderService {
         this.entityManager = entityManager;
     }
 
+
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request){
+    public OrderResponse createOrder(CreateOrderRequest request) {
 
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
@@ -59,103 +60,87 @@ public class OrderService {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Authenticated user not found"));
+                        new IllegalArgumentException(
+                                "Authenticated user not found"));
+
+        return createOrderForUser(user, request.items());
+    }
+
+    @Transactional
+    public OrderResponse createOrderForUser(
+            User user,
+            List<CreateOrderRequest.OrderItemRequest> items
+    ) {
 
         Set<Long> productIds = new HashSet<>();
 
-         for(CreateOrderRequest.OrderItemRequest item : request.items()){
-             if(!productIds.add(item.productId())){
-                 throw new IllegalArgumentException(
-                         "Duplicate product ID: " + item.productId());
-             }
-         }
-
-         Order order = new Order(user,BigDecimal.ZERO,"PLACED");
-
-         BigDecimal totalAmount = BigDecimal.ZERO;
-
-         // 4. Process each requested product
-         for(CreateOrderRequest.OrderItemRequest itemRequest
-                   : request.items()){
-
-             Product product = productRepository
-                     .findById(itemRequest.productId())
-                     .orElseThrow(() ->
-                             new IllegalArgumentException(
-                                     "Product not found: "
-                                     + itemRequest.productId()));
-
-             if(!Boolean.TRUE.equals(product.getActive())){
-                 throw new IllegalArgumentException(
-                         "Product is inactive: " + product.getName());
-             }
-
-             int quantity = itemRequest.quantity();
-
-             if(product.getStockQuantity() < quantity){
-                 throw new InsufficientStockException(
-                         "Insufficient stock for: " + product.getName());
-             }
-
-             // 5. Calculate item subtotal
-             BigDecimal unitPrice = product.getPrice();
-
-             BigDecimal subtotal = unitPrice.multiply(
-                     BigDecimal.valueOf(quantity));
-
-             totalAmount = totalAmount.add(subtotal);
-
-             //6. Deduct inventory
-             product.setStockQuantity(
-                     product.getStockQuantity() - quantity);
-
-             // 7. create order item
-             OrderItem orderItem = new OrderItem(
-                     product,
-                     quantity,
-                     unitPrice
-             );
-
-             order.addItem(orderItem);
-         }
-
-         //8. Set final order amount
-       order.setTotalAmount(totalAmount);
-
-         //9. Save order and its items
-        Order savedOrder = orderRepository.saveAndFlush(order);
-
-         //Load the database-generated created_at value.
-        entityManager.refresh(savedOrder);
-
-        //10. Build response
-        List<OrderResponse.OrderItemResponse> responseItems = new ArrayList<>();
-
-        for(OrderItem item : savedOrder.getItems()){
-
-            BigDecimal subtotal = item.getUnitPrice().multiply(
-                    BigDecimal.valueOf(item.getQuantity()));
-
-            responseItems.add(
-                    new OrderResponse.OrderItemResponse(
-                            item.getProduct().getId(),
-                            item.getProduct().getName(),
-                            item.getQuantity(),
-                            item.getUnitPrice(),
-                            subtotal
-                    )
-            );
+        for (CreateOrderRequest.OrderItemRequest item : items) {
+            if (!productIds.add(item.productId())) {
+                throw new IllegalArgumentException(
+                        "Duplicate product ID: " + item.productId());
+            }
         }
 
-        return new OrderResponse(
-                savedOrder.getId(),
-                savedOrder.getUser().getId(),
-                savedOrder.getTotalAmount(),
-                savedOrder.getStatus(),
-                savedOrder.getCreatedAt(),
-                responseItems
-        );
+        Order order = new Order(user, BigDecimal.ZERO, "PLACED");
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        // Process products in ascending ID order to reduce deadlock risk.
+        List<CreateOrderRequest.OrderItemRequest> sortedItems =
+                items.stream()
+                        .sorted((a, b) ->
+                                a.productId().compareTo(b.productId()))
+                        .toList();
+
+        for (CreateOrderRequest.OrderItemRequest itemRequest : sortedItems) {
+
+            Product product = productRepository
+                    .findByIdForUpdate(itemRequest.productId())
+                    .orElseThrow(() ->
+                            new IllegalArgumentException(
+                                    "Product not found: "
+                                            + itemRequest.productId()));
+
+            if (!Boolean.TRUE.equals(product.getActive())) {
+                throw new IllegalArgumentException(
+                        "Product is inactive: " + product.getName());
+            }
+
+            int quantity = itemRequest.quantity();
+
+            if (product.getStockQuantity() < quantity) {
+                throw new InsufficientStockException(
+                        "Insufficient stock for: " + product.getName());
+            }
+
+            BigDecimal unitPrice = product.getPrice();
+
+            BigDecimal subtotal = unitPrice.multiply(
+                    BigDecimal.valueOf(quantity));
+
+            totalAmount = totalAmount.add(subtotal);
+
+            product.setStockQuantity(
+                    product.getStockQuantity() - quantity);
+
+            OrderItem orderItem = new OrderItem(
+                    product,
+                    quantity,
+                    unitPrice
+            );
+
+            order.addItem(orderItem);
+        }
+
+        order.setTotalAmount(totalAmount);
+
+        Order savedOrder = orderRepository.saveAndFlush(order);
+
+        entityManager.refresh(savedOrder);
+
+        return mapToOrderResponse(savedOrder);
     }
+
 
 
     @Transactional(readOnly = true)
